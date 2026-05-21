@@ -1,4 +1,4 @@
-package com.hrup.hrupaiagent.comment.config;
+package com.hrup.hrupaiagent.rag;
 
 
 import com.alibaba.cloud.ai.dashscope.api.DashScopeApi;
