@@ -1,18 +1,25 @@
 spring:
   application:
     name: Hrup-ai-agent
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
   ai:
     dashscope:
       api-key: ${DASHSCOPE_API_KEY}
+    vectorstore:
+      pgvector:
+        index-type: HNSW
+        dimensions: 1536  # 适配 OpenAI 等主流 embedding 模型
+        distance-type: COSINE_DISTANCE
+        max-document-batch-size: 10000
     chat:
       model: qwen-max
-#    ollama:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+  #    ollama:
 #      base-url: http://localhost:11434
 #      chat:
 #        model: deepseek-r1:7b
+  profiles:
+    active: local
 server:
   port: 8080
   servlet:
