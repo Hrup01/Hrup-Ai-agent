@@ -26,7 +26,7 @@ import java.util.List;
 @Slf4j
 @Component
 public class ExerciseApp {
-    @Qualifier("exerciseAppVectorStore")
+    @Qualifier("exerciseAppVectorStore") 
     @jakarta.annotation.Resource
     private VectorStore ExerciseAppVectorStore;
 
