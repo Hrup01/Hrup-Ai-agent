@@ -1,5 +1,6 @@
 package com.hrup.hrupaiagent.tool;
 
+import com.hrup.hrupaiagent.storage.ObjectStorageService;
 import org.springframework.ai.support.ToolCallbacks;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,9 +14,9 @@ public class ToolRegistration {
     private String searchApiKey;
 
     @Bean
-    public ToolCallback[] allTools(){
+    public ToolCallback[] allTools(ObjectStorageService objectStorageService){
         FileOperationTool fileOperationTool = new FileOperationTool();
-        PDFGenerationTool pdfGenerationTool = new PDFGenerationTool();
+        PDFGenerationTool pdfGenerationTool = new PDFGenerationTool(objectStorageService);
         ResourceDownloadTool resourceDownloadTool = new ResourceDownloadTool();
         TerminalOperationTool terminalOperationTool = new TerminalOperationTool();
         WebScrapingTool webScrapingTool = new WebScrapingTool();
