@@ -27,11 +27,20 @@ public class ExerciseAppDocumentLoader {
             Resource[] resources = resourcePatternResolver.getResources("classpath:document/*.md");
             for (Resource resource : resources) {
                 String fileName = resource.getFilename();
+                String targetUser;
+                int prefixLen = "fitness_".length();
+                int dotIdx = fileName.lastIndexOf('.');
+                if (fileName.startsWith("fitness_") && dotIdx > prefixLen) {
+                    targetUser = fileName.substring(prefixLen, dotIdx);
+                } else {
+                    targetUser = "unknown";
+                }
                 MarkdownDocumentReaderConfig config = MarkdownDocumentReaderConfig.builder()
                         .withHorizontalRuleCreateDocument(true)
                         .withIncludeCodeBlock(false)
                         .withIncludeBlockquote(false)
                         .withAdditionalMetadata("filename", fileName)
+                        .withAdditionalMetadata("targetUser", targetUser)
                         .build();
                 MarkdownDocumentReader reader = new MarkdownDocumentReader(resource, config);
                 allDocuments.addAll(reader.get());
