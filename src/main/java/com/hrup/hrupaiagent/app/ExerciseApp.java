@@ -12,11 +12,14 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.PromptTemplate;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import reactor.core.publisher.Flux;
 
 import java.util.List;
 
@@ -135,11 +138,39 @@ public class ExerciseApp {
         return content;
     }
 
+    @jakarta.annotation.Resource
+    ToolCallbackProvider toolCallbackProvider;
+    public String doChatWithMCP(String message, String chatId) {
+        ChatResponse chatResponse = chatClient
+                .prompt()
+                .user(message)
+                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))
+                .advisors(new MyLoggerAdvisor())
+                .toolCallbacks(toolCallbackProvider)
+                .call()
+                .chatResponse();
+
+        String content = chatResponse.getResult().getOutput().getText();
+        log.info("content: {}", content);
+        return content;
+    }
+
+
     /**
-     * Embed HrupManus into the fitness assistant flow.
-     * chatId is kept for interface compatibility and future multi-session routing.
+     * 将 HrupManus 嵌入到健身助手流程中。
+     * chatId 保留用于接口兼容性及未来的多会话路由。
      */
     public String doChatWithEmbeddedAgent(String message, String chatId) {
+        String result = hrupManus.run(buildFitnessScopedAgentPrompt(message, chatId));
+        log.info("embedded agent result: {}", result);
+        return result;
+    }
+
+    public SseEmitter doChatWithEmbeddedAgentStream(String message, String chatId) {
+        return hrupManus.runStream(buildFitnessScopedAgentPrompt(message, chatId));
+    }
+
+    private String buildFitnessScopedAgentPrompt(String message, String chatId) {
         String fitnessScopedPrompt = """
                 You are an execution sub-agent inside an intelligent fitness assistant.
                 Prioritize fitness-related requests: workout plans, exercise selection, recovery, nutrition, and scheduling.
@@ -150,10 +181,18 @@ public class ExerciseApp {
                 User request:
                 %s
                 """.formatted(chatId, message);
+        return fitnessScopedPrompt;
+    }
 
-        String result = hrupManus.run(fitnessScopedPrompt);
-        log.info("embedded agent result: {}", result);
-        return result;
+    public Flux<String> doChatByStream(String message, String chatId) {
+
+        return chatClient
+                .prompt()
+                .user(message)
+                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))
+                .advisors(new MyLoggerAdvisor())
+                .stream()
+                .content();
     }
 }
 
