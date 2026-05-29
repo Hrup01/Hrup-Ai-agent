@@ -170,6 +170,26 @@ public class ExerciseApp {
         return hrupManus.runStream(buildFitnessScopedAgentPrompt(message, chatId));
     }
 
+    public SseEmitter doChatUnifiedStream(String message, String chatId) {
+        ChatRoute route = selectRoute(message);
+        log.info("unified chat route: {}, chatId: {}, message: {}", route, chatId, message);
+        if (route == ChatRoute.RAG) {
+            return toSseEmitter(doChatWithRagStream(message, chatId));
+        }
+        return doChatWithEmbeddedAgentStream(message, chatId);
+    }
+
+    public Flux<String> doChatWithRagStream(String message, String chatId) {
+        return chatClient
+                .prompt()
+                .user(message)
+                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID, chatId))
+                .advisors(new MyLoggerAdvisor())
+                .advisors(new QuestionAnswerAdvisor(exerciseAppVectorStore))
+                .stream()
+                .content();
+    }
+
     private String buildFitnessScopedAgentPrompt(String message, String chatId) {
         String fitnessScopedPrompt = """
                 You are an execution sub-agent inside an intelligent fitness assistant.
@@ -184,6 +204,45 @@ public class ExerciseApp {
         return fitnessScopedPrompt;
     }
 
+    private SseEmitter toSseEmitter(Flux<String> contentFlux) {
+        SseEmitter emitter = new SseEmitter(180000L);
+        contentFlux.subscribe(
+                chunk -> {
+                    try {
+                        emitter.send(chunk);
+                    } catch (Exception e) {
+                        emitter.completeWithError(e);
+                    }
+                },
+                emitter::completeWithError,
+                emitter::complete
+        );
+        return emitter;
+    }
+
+    private ChatRoute selectRoute(String message) {
+        String normalizedMessage = message == null ? "" : message.toLowerCase();
+        if (containsAny(normalizedMessage,
+                "pdf", "download", "file", "search", "scrape", "web", "terminal", "command",
+                "生成", "下载", "保存", "文件", "联网", "搜索", "查找", "最新", "网页", "抓取", "爬取", "执行", "命令", "运行")) {
+            return ChatRoute.AGENT;
+        }
+        if (containsAny(normalizedMessage,
+                "计划", "方案", "安排", "周期", "一周", "一个月", "详细", "定制", "综合", "分析", "对比", "报告")) {
+            return ChatRoute.AGENT;
+        }
+        return ChatRoute.RAG;
+    }
+
+    private boolean containsAny(String text, String... keywords) {
+        for (String keyword : keywords) {
+            if (text.contains(keyword)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public Flux<String> doChatByStream(String message, String chatId) {
 
         return chatClient
@@ -193,6 +252,11 @@ public class ExerciseApp {
                 .advisors(new MyLoggerAdvisor())
                 .stream()
                 .content();
+    }
+
+    private enum ChatRoute {
+        RAG,
+        AGENT
     }
 }
 

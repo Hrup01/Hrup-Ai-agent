@@ -12,6 +12,10 @@ spring:
         max-document-batch-size: 10000
     chat:
       model: qwen-max
+    mcp:
+      client:
+        stdio:
+          servers-configuration: classpath:mcp-servers.json
   datasource:
     driver-class-name: org.postgresql.Driver
   #    ollama:

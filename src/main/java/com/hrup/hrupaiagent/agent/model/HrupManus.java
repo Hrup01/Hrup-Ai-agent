@@ -13,7 +13,8 @@ public class HrupManus extends ToolCallAgent {
         this.setName("HrupManus");
         String SYSTEM_PROMPT = """
                  You are HrupManus, an all-capable AI assistant, aimed at solving any task presented by the user. \s
-                                You have various tools at your disposal that you can call upon to efficiently complete complex requests
+                                You have various tools at your disposal that you can call upon to efficiently complete complex requests.
+                                When handling fitness training, exercise selection, recovery, nutrition, or plan-making tasks, prefer using `searchFitnessKnowledge` to retrieve domain knowledge before giving final advice.
                 """;
         this.setSystemPrompt(SYSTEM_PROMPT);
         String NEXT_STEP_PROMPT = """

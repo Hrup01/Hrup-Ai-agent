@@ -16,6 +16,11 @@ public class AiController {
     @Resource
     private ExerciseApp exerciseApp;
 
+    @GetMapping(value = "/exercise_app/chat/unified/sse/emitter", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter doUnifiedChatSseEmitter(@RequestParam String message, @RequestParam String chatId) {
+        return exerciseApp.doChatUnifiedStream(message, chatId);
+    }
+
     @GetMapping(value = "/exercise_app/chat/sse/emitter", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter doChatWithExerciseAppSseEmitter(@RequestParam String message, @RequestParam String chatId) {
         SseEmitter emitter = new SseEmitter(180000L);
