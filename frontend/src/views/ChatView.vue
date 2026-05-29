@@ -1,43 +1,51 @@
 <template>
-  <main class="chat-shell">
-    <header class="chat-header">
-      <button class="ghost-button" type="button" @click="goHome">返回</button>
-      <div>
-        <h1>AI 智能健身助手</h1>
-        <p>会话 ID：{{ chatId }}</p>
-      </div>
-      <button class="ghost-button" type="button" @click="resetChat" :disabled="isStreaming">
-        新会话
-      </button>
-    </header>
-
-    <section ref="messageListRef" class="message-list">
-      <article
-        v-for="message in messages"
-        :key="message.id"
-        class="message-row"
-        :class="message.role"
-      >
-        <div class="avatar">{{ message.role === 'user' ? '我' : 'AI' }}</div>
-        <div class="bubble">
-          <p>{{ message.content }}</p>
-          <span v-if="message.streaming" class="typing-dot">正在生成</span>
+  <main class="chat-page app-surface">
+    <section class="chat-shell">
+      <header class="chat-header">
+        <button class="ghost-button back-button" type="button" @click="goHome">返回</button>
+        <div class="chat-title">
+          <span class="brand-mark small">H</span>
+          <div>
+            <h1>AI 智能健身助手</h1>
+            <p>会话 ID：{{ chatId }}</p>
+          </div>
         </div>
-      </article>
-    </section>
+        <button class="ghost-button" type="button" @click="resetChat" :disabled="isStreaming">
+          新会话
+        </button>
+      </header>
 
-    <form class="composer" @submit.prevent="sendMessage">
-      <textarea
-        v-model.trim="input"
-        rows="1"
-        placeholder="输入你的健身问题，例如：帮我制定一周练背计划"
-        :disabled="isStreaming"
-        @keydown.enter.exact.prevent="sendMessage"
-      />
-      <button class="send-button" type="submit" :disabled="!input || isStreaming">
-        {{ isStreaming ? '生成中' : '发送' }}
-      </button>
-    </form>
+      <section ref="messageListRef" class="message-list">
+        <article
+          v-for="message in messages"
+          :key="message.id"
+          class="message-row"
+          :class="message.role"
+        >
+          <div class="avatar" :class="message.role">
+            <img v-if="message.role === 'assistant'" :src="aiAvatar" alt="AI 助手头像" />
+            <span v-else>我</span>
+          </div>
+          <div class="bubble">
+            <p>{{ message.content }}</p>
+            <span v-if="message.streaming" class="typing-dot">正在生成</span>
+          </div>
+        </article>
+      </section>
+
+      <form class="composer" @submit.prevent="sendMessage">
+        <textarea
+          v-model.trim="input"
+          rows="1"
+          placeholder="输入你的健身问题，例如：帮我制定一周练背计划"
+          :disabled="isStreaming"
+          @keydown.enter.exact.prevent="sendMessage"
+        />
+        <button class="send-button" type="submit" :disabled="!input || isStreaming">
+          {{ isStreaming ? '生成中' : '发送' }}
+        </button>
+      </form>
+    </section>
   </main>
 </template>
 
@@ -45,6 +53,7 @@
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { buildUnifiedChatSseUrl } from '../api/client'
+import aiAvatar from '../assets/ai-avatar.svg'
 
 const router = useRouter()
 const input = ref('')
@@ -112,7 +121,7 @@ async function sendMessage() {
   eventSource = new EventSource(buildUnifiedChatSseUrl(userText, chatId.value))
 
   eventSource.onmessage = async (event) => {
-    assistantMessage.content += event.data
+    assistantMessage.content += `${event.data}\n\n`
     await scrollToBottom()
   }
 
